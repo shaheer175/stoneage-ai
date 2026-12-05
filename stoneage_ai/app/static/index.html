@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stoneage AI</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><header><h1>Stoneage AI</h1><span id="mode" class="pill">…</span><span class="sp"></span>
+<select id="modeSel"><option>SHADOW</option><option>LIVE</option><option>PAUSED</option></select>
+<button class="ghost" onclick="setMode()">Set mode</button><a href="/setup">Setup</a>
+<form method="post" action="/logout" style="margin:0"><button class="ghost">Logout</button></form></header>
+<main>
+<section id="chat"><div id="log"></div>
+<form class="send" id="send"><textarea id="txt" placeholder="Poochein: status kya hai? / dial level kyun kam hua? / OK 1234"></textarea><button>Send</button></form></section>
+<aside id="side">
+<div class="card" id="setupWarn" hidden><h3>Setup needed</h3><div id="setupMsg"></div></div>
+<div id="camps"></div>
+<div class="card"><h3>Pending approvals</h3><div id="pending" class="feed"><span class="muted">None</span></div></div>
+<div class="card"><h3>Decision feed</h3><div id="feed" class="feed"></div></div>
+</aside></main>
+<script>
+const log=document.getElementById('log'),txt=document.getElementById('txt');
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function add(role,text){const d=document.createElement('div');d.className='msg '+role;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+async function api(u,o){const r=await fetch(u,o);if(r.status==401){location='/login';throw 0}return r.json()}
+async function loadChat(){for(const m of await api('/api/chat'))add(m.role,m.text)}
+document.getElementById('send').onsubmit=async e=>{e.preventDefault();const t=txt.value.trim();if(!t)return;txt.value='';add('user',t);
+ const w=add('assistant','…');try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});w.textContent=r.reply}catch(x){w.textContent='Error'}refresh()};
+txt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('send').requestSubmit()}});
+async function setMode(){const m=document.getElementById('modeSel').value;const r=await api('/api/mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:m})});alert(r.message);refresh()}
+function stat(v,l){return `<div class="stat"><b>${esc(v??'–')}</b><span>${esc(l)}</span></div>`}
+function side(title,r){if(!r)return `<div class="muted">${esc(title)}: no reading yet</div>`;
+ return `<div class="muted" style="margin:6px 0 4px">${esc(title)}</div><div class="grid">${stat(r.dial_level,'dial level')}${stat(r.calls_waiting,'calls waiting')}${stat(r.agents_logged_in,'agents in')}${stat(r.agents_waiting,'agents free')}${stat(r.agents_in_calls,'in calls')}${stat(r.agents_paused,'paused')}${stat(r.hopper,'hopper')}${stat(r.dialable_leads,'dialable')}${stat(r.dropped_pct!=null?r.dropped_pct+'%':null,'dropped')}</div>`}
+async function refresh(){const s=await api('/api/status');const m=s.monitor;const p=document.getElementById('mode');p.textContent=m.mode+(m.live_allowed?'':' · live locked');p.className='pill '+m.mode;
+ const need=[];if(!s.setup.fronter_pass)need.push('Fronter login');if(!s.setup.verifier_pass)need.push('Verifier login');if(!s.setup.anthropic_api_key)need.push('Anthropic API key');
+ document.getElementById('setupWarn').hidden=!need.length&&!m.error;document.getElementById('setupMsg').innerHTML=(need.length?'Missing: '+esc(need.join(', '))+'. <a href="/setup">Open setup</a>':'')+(m.error?`<div class="err">${esc(m.error)}</div>`:'');
+ document.getElementById('camps').innerHTML=Object.entries(m.campaigns).map(([c,v])=>`<div class="card"><h3>Campaign ${esc(c)} → Verifier ${esc(v.verifier_campaigns.join(', '))}</h3>${side('Fronter',v.fronter)}${side('Verifier',v.verifier)}<div style="margin-top:8px">${esc(v.last_decision||'')}</div>${v.error?`<div class="err">${esc(v.error)}</div>`:''}</div>`).join('');
+ document.getElementById('pending').innerHTML=s.pending.length?s.pending.map(x=>`<div>${esc(x.summary)} · reply <b>OK ${esc(x.code)}</b></div>`).join(''):'<span class="muted">None</span>';
+ document.getElementById('feed').innerHTML=s.decisions.map(d=>`<div><time>${new Date(d.ts*1000).toLocaleTimeString()}</time><b>${esc(d.campaign)}</b> ${esc(d.mode=='SHADOW'&&d.from_level!=d.to_level&&d.to_level!=null?'[would] ':'')}${esc(d.summary)}${d.alert?`<div class="err">${esc(d.alert)}</div>`:''}</div>`).join('')||'<span class="muted">Nothing yet</span>'}
+loadChat();refresh();setInterval(refresh,10000);
+</script></body></html>

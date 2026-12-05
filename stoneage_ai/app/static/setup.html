@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stoneage AI · Setup</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><header><h1>Stoneage AI · Setup</h1><span class="sp"></span><a href="/">Back to chat</a></header>
+<div class="wrap">
+<p class="muted">Passwords and keys are encrypted on this server. They are never shown again here; a saved one shows as "saved". Leave a field empty to keep the saved value.</p>
+<form id="f">
+<fieldset><legend>Fronter dialer</legend>
+<div class="row"><label>Admin URL</label><input name="fronter_url"></div>
+<div class="row"><label>Username</label><input name="fronter_user" autocomplete="off"></div>
+<div class="row"><label>Password <span id="s_fronter_pass" class="muted"></span></label><input name="fronter_pass" type="password" autocomplete="new-password"></div>
+<button type="button" class="ghost" onclick="test('fronter')">Test Fronter login</button> <span id="t_fronter" class="muted"></span>
+</fieldset>
+<fieldset><legend>Verifier dialer (read-only)</legend>
+<div class="row"><label>Admin URL</label><input name="verifier_url"></div>
+<div class="row"><label>Username</label><input name="verifier_user" autocomplete="off"></div>
+<div class="row"><label>Password <span id="s_verifier_pass" class="muted"></span></label><input name="verifier_pass" type="password" autocomplete="new-password"></div>
+<button type="button" class="ghost" onclick="test('verifier')">Test Verifier login</button> <span id="t_verifier" class="muted"></span>
+</fieldset>
+<fieldset><legend>AI</legend>
+<div class="row"><label>Anthropic API key <span id="s_anthropic_api_key" class="muted"></span></label><input name="anthropic_api_key" type="password" autocomplete="off"></div>
+</fieldset>
+<fieldset><legend>WhatsApp (Meta Cloud API)</legend>
+<div class="row"><label>Access token <span id="s_wa_token" class="muted"></span></label><input name="wa_token" type="password" autocomplete="off"></div>
+<div class="row"><label>Phone number ID</label><input name="wa_phone_id"></div>
+<div class="row"><label>Webhook verify token (any random text, same as in Meta) <span id="s_wa_verify_token" class="muted"></span></label><input name="wa_verify_token" type="password" autocomplete="off"></div>
+<div class="row"><label>App secret <span id="s_wa_app_secret" class="muted"></span></label><input name="wa_app_secret" type="password" autocomplete="off"></div>
+<div class="row"><label>Allowed numbers (with country code, comma separated)</label><input name="wa_allowed_numbers" placeholder="923001234567, 923331234567"></div>
+</fieldset>
+<button type="submit">Save</button> <span id="saved" class="muted"></span>
+</form></div>
+<script>
+const f=document.getElementById('f');
+async function load(){const r=await fetch('/api/setup');if(r.status==401)return location='/login';const s=await r.json();
+ for(const [k,v] of Object.entries(s)){const el=f.elements[k];const tag=document.getElementById('s_'+k);
+  if(typeof v==='boolean'){if(tag)tag.textContent=v?'(saved)':'(not set)'}else if(el)el.value=v}}
+f.onsubmit=async e=>{e.preventDefault();const body={};for(const el of f.elements)if(el.name)body[el.name]=el.value;
+ const r=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ document.getElementById('saved').textContent=r.ok?'Saved.':'Save failed';for(const el of f.elements)if(el.type==='password')el.value='';load()};
+async function test(n){const t=document.getElementById('t_'+n);t.textContent='Testing...';
+ const r=await(await fetch('/api/test-login/'+n,{method:'POST'})).json();t.textContent=r.message;t.className=r.ok?'':'err'}
+load();
+</script></body></html>

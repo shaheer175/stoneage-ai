@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stoneage AI · Login</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><div class="wrap" style="max-width:360px;margin-top:15vh"><h2>Stoneage AI</h2>
+<form method="post" action="/login"><div class="row"><label for="p">Password</label>
+<input id="p" name="password" type="password" autocomplete="current-password" autofocus required></div>
+<button type="submit">Login</button><p id="bad" class="err" hidden>Wrong password.</p></form></div>
+<script>if(location.search.includes('bad'))document.getElementById('bad').hidden=false</script></body></html>

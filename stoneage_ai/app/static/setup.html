@@ -20,6 +20,7 @@
 <div class="row"><label>Anthropic API key <span id="s_anthropic_api_key" class="muted"></span></label><input name="anthropic_api_key" type="password" autocomplete="off"></div>
 </fieldset>
 <fieldset><legend>WhatsApp (Meta Cloud API)</legend>
+<p class="muted">Meta mein ye webhook URL dalein: <b id="hook"></b><br>Verify token wahi rakhein jo neeche dalenge. Webhook fields mein "messages" subscribe karein.</p>
 <div class="row"><label>Access token <span id="s_wa_token" class="muted"></span></label><input name="wa_token" type="password" autocomplete="off"></div>
 <div class="row"><label>Phone number ID</label><input name="wa_phone_id"></div>
 <div class="row"><label>Webhook verify token (any random text, same as in Meta) <span id="s_wa_verify_token" class="muted"></span></label><input name="wa_verify_token" type="password" autocomplete="off"></div>
@@ -38,5 +39,6 @@ f.onsubmit=async e=>{e.preventDefault();const body={};for(const el of f.elements
  document.getElementById('saved').textContent=r.ok?'Saved.':'Save failed';for(const el of f.elements)if(el.type==='password')el.value='';load()};
 async function test(n){const t=document.getElementById('t_'+n);t.textContent='Testing...';
  const r=await(await fetch('/api/test-login/'+n,{method:'POST'})).json();t.textContent=r.message;t.className=r.ok?'':'err'}
+document.getElementById('hook').textContent=location.origin+'/whatsapp/webhook';
 load();
 </script></body></html>
